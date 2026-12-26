@@ -4,6 +4,8 @@ How long did DNS take, and did the web server actually respond? LinkWatch record
 
 ![Six simulated checks, including DNS failure and HTTP 503](docs/demo.gif)
 
+[Read the network monitoring walkthrough](https://shreyank-parmar.vercel.app/projects/linkwatch)
+
 ## Try it offline
 
 ```bash
