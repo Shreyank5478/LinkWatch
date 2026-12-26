@@ -1,2 +1,40 @@
 # LinkWatch
-Python connectivity monitor that separates DNS lookup time from HTTPS response time, diagnoses failures and exports HTML reports and CSV samples.
+
+How long did DNS take, and did the web server actually respond? LinkWatch records both parts of a connectivity check and writes a local HTML dashboard and CSV. It runs on Python 3.10+ using only the standard library.
+
+![Six simulated checks, including DNS failure and HTTP 503](docs/demo.gif)
+
+## Try it offline
+
+```bash
+git clone https://github.com/Shreyank5478/LinkWatch.git
+cd LinkWatch
+python linkwatch.py --demo
+```
+
+On Windows you can use `py` in place of `python`. The demo uses six simulated samples and makes no network requests.
+
+## Measure a connection
+
+```bash
+python linkwatch.py --count 12
+```
+
+Each sample looks up `example.com` and sends an HTTPS HEAD request if DNS succeeds. Checks pause five seconds between attempts. Each run gets a new folder in `reports/`. Open `report.html` or compare `samples.csv` from two networks. Add `--no-browser` for terminal-only use.
+
+| Observation | Interpretation |
+| --- | --- |
+| DNS error | The system resolver failed. No HTTPS request was sent. |
+| TLS error | A secure connection could not be established. Check the clock and certificate. |
+| HTTP 503 | The server responded but reported that the service was unavailable. |
+| High HTTPS time | Review the timeline. The request includes connection setup, any repeated lookup and time to response headers. |
+
+The median and nearest-rank 95th percentile for HTTPS use successful responses only. Cached DNS results can be very fast. These measurements cover one destination and do not measure download speed or packet loss.
+
+## Tests
+
+```bash
+python -m unittest -v
+```
+
+[Seven offline checks](test_linkwatch.py) exercise timing, failed DNS, timeout, HTTP and TLS errors, percentile calculations and empty input. [Measurement code](linkwatch.py) · [Report renderer](dashboard.py)
