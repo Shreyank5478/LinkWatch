@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LinkWatch · Live monitor</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:990px;padding:32px 5%;background:#f3f6fa;color:#142842;font:15px/1.5 system-ui;font-variant-numeric:tabular-nums}
+header,.line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header b{font-size:21px;letter-spacing:-.8px}a{background:#18395b;color:white;padding:9px 14px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px}
+h1{font-size:clamp(25px,4vw,34px);letter-spacing:-1px;margin:28px 0 2px}p,small,th{color:#4b627b}p{margin:0 0 20px}
+section,article{background:white;border:1px solid #dce4ee;border-radius:14px;padding:20px;margin:14px 0}
+main{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}article{margin:0;min-width:0}strong{display:block;font-size:clamp(17px,3vw,28px);letter-spacing:-.5px;overflow-wrap:anywhere}
+#mode{color:#126555;background:#d6f6ec;padding:5px 10px;border-radius:8px;font-size:13px;font-weight:650}
+h2{font-size:17px;margin:0}#plot{height:165px;display:flex;align-items:flex-end;gap:2px;background:repeating-linear-gradient(#eaf0f6 0 1px,transparent 1px 25%);margin:16px 0 8px}
+i{flex:1;max-width:30px;border-radius:3px 3px 0 0;background:#087c73}i.bad{background:#dc672d}.bad{color:#a83b09}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{text-align:left;border-top:1px solid #e4ebf3;padding:9px 2px;font-size:14px}th{font-weight:500}
+@media(max-width:580px){body{padding:20px 12px}section,article{padding:12px}main{gap:5px;grid-template-columns:1fr 1fr}article:first-child{grid-column:span 2}td,th{font-size:12px}#plot{gap:1px}}
+</style>
+<header><b>↗ LinkWatch</b><span id="mode">Connecting…</span><a href="/samples.csv" download="linkwatch.csv">Export CSV ↓</a></header>
+<h1>Connection monitor</h1><p id="info" role="status">Waiting for the local monitor…</p>
+<main><article>Latest result<strong id="last">—</strong></article><article>Checks passed<strong id="pass">—</strong></article><article>Median HTTPS<strong id="median">—</strong></article></main>
+<section><div class="line"><h2>HTTPS response time</h2><small id="scale"></small></div>
+<div id="plot" role="img" aria-label="Response times from oldest to newest. Values appear in the table."></div>
+<div class="line"><small>Oldest → newest</small><small>Teal · passed &nbsp; Orange · failed or missing</small></div></section>
+<section><div class="line"><h2>Recent checks</h2><small>Last 120 samples · local time</small></div>
+<table><thead><tr><th>Time</th><th>DNS (ms)</th><th>HTTPS (ms)</th><th>Result</th></tr></thead><tbody></tbody></table></section>
+<small>DNS uses your system resolver. HTTPS includes connection setup through response headers. The median uses successful checks only. One destination cannot measure overall network availability. Stop the monitor with Ctrl+C in the terminal.</small>
+<script>
+const el=id=>document.getElementById(id)
+function render({demo,host,rows}){
+ const last=rows.at(-1)
+ el('mode').textContent=demo?'Simulated data':'Live · '+host
+ el('info').textContent=last?'Last sample '+last.time.slice(11,19)+' · 5 seconds between checks':'Waiting for first check…'
+ if(!last)return
+ if(Date.now()-Date.parse(last.time)>20000)el('info').textContent+=' · Delayed sample'
+ const good=rows.filter(r=>r.status==='OK').map(r=>r.https_ms).sort((a,b)=>a-b)
+ const n=good.length, peak=Math.max(1,...rows.map(r=>Number(r.https_ms)))
+ el('pass').textContent=n+' / '+rows.length
+ el('last').textContent=last.status
+ el('last').className=last.status==='OK'?'':'bad'
+ el('median').textContent=n?((good[Math.floor(n/2)]+good[Math.floor((n-1)/2)])/2).toFixed(1)+' ms':'—'
+ el('scale').textContent='0 – '+peak+' ms'
+ const bars=rows.map(r=>{
+   const bar=document.createElement('i')
+   bar.className=r.status==='OK'?'':'bad'
+   bar.style.height=Math.max(3,r.https_ms/peak*100)+'%'
+   bar.title=r.time.slice(11,19)+' · '+r.status+(r.https_ms===''?'':' · '+r.https_ms+' ms')
+   return bar
+ })
+ el('plot').replaceChildren(...bars)
+ document.querySelector('tbody').replaceChildren(...rows.slice().reverse().map(r=>{
+   const tr=document.createElement('tr')
+   for(const v of [r.time.slice(11,19),r.dns_ms,r.https_ms,r.status])tr.insertCell().textContent=v===''?'—':v
+   if(r.status!=='OK')tr.lastChild.className='bad'
+   return tr
+ }))
+}
+async function refresh(){
+ try{
+   const res=await fetch('/samples',{signal:AbortSignal.timeout(4000)})
+   if(!res.ok)throw Error()
+   render(await res.json())
+ }catch{
+   el('mode').textContent='Disconnected'
+   el('info').textContent='Updates stopped. Displayed readings may be stale.'
+ }finally{setTimeout(refresh,2000)}
+}
+refresh()
+</script></html>

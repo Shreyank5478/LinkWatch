@@ -6,6 +6,14 @@ How long did DNS take, and did the web server actually respond? LinkWatch record
 
 [Read the network monitoring walkthrough](https://shreyank-parmar.vercel.app/projects/linkwatch)
 
+## Live dashboard
+
+Run `python live.py` for real checks or `python live.py --demo` for an offline simulation with a DNS failure and an HTTP 503. Add `--no-browser` to open the printed local URL manually.
+
+The dashboard shows the last 120 checks, the median successful HTTPS time, a response-time chart and a CSV download. One background worker waits five seconds after each check. Opening more tabs does not generate extra checks. Orange bars indicate failures, with a short marker for missing timings.
+
+The server listens only on 127.0.0.1. Stop it with Ctrl+C in the terminal. Closing the browser leaves the monitor running. Export before stopping to keep a copy.
+
 ## Try it offline
 
 ```bash
