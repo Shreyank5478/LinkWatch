@@ -47,4 +47,9 @@ The median and nearest-rank 95th percentile for HTTPS use successful responses o
 python -m unittest -v
 ```
 
-[Seven offline checks](test_linkwatch.py) exercise timing, failed DNS, timeout, HTTP and TLS errors, percentile calculations and empty input. [Measurement code](linkwatch.py) · [Report renderer](dashboard.py)
+The 11 tests cover both the measurements and the dashboard.
+
+- [Seven measurement and report tests](test_linkwatch.py) check timing, DNS failures, timeouts, HTTP and TLS errors, percentile calculations and empty input.
+- [Four dashboard tests](test_live.py) check the collector, the 120-sample limit, CSV labelling and how the local server handles unknown hosts and paths.
+
+[Try the interactive demo](https://shreyank-parmar.vercel.app/projects/linkwatch#explore) · [View the test results](https://shreyank-parmar.vercel.app/checks/linkwatch.txt) · [Measurement code](linkwatch.py) · [Report renderer](dashboard.py)
